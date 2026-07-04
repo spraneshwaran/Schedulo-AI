@@ -1,0 +1,21 @@
+# Schedulo AI Global Git Ignore
+
+# Gradle build directories
+/backend/.gradle/
+/backend/build/
+/backend/out/
+
+# H2 database storage
+/backend/data/
+
+# Frontend dependencies and builds
+/frontend/node_modules/
+/frontend/dist/
+/frontend/dist-ssr/
+/*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
