@@ -71,7 +71,7 @@ Make sure a MongoDB instance is running locally on port `27017`.
    ```powershell
    ./gradlew bootRun
    ```
-3. The backend API is now running at: `http://localhost:8080`
+3. The backend API is now running at: `http://localhost:8081`
 
 ---
 
@@ -87,16 +87,15 @@ Make sure a MongoDB instance is running locally on port `27017`.
    ```
 3. Open your browser and navigate to:
    ```
-   http://localhost:5173
+   http://localhost:5174
    ```
 
 ---
 
 ## How to Test Schedulo AI
 
-1. Open `http://localhost:5173`.
-2. On the **Overview Dashboard**, click the **Seed Database** button at the top right.
-   - *This will auto-populate the database with demo Faculty (e.g. Dr. Alan Turing), Subjects (e.g. Compiler Design), Rooms, and default timeslots.*
+1. Open `http://localhost:5174`.
+2. Add necessary data (Departments, Faculty, Subjects, Rooms) using the respective tabs on the dashboard, and configure the course mappings.
 3. Navigate to the **Timetable AI** tab:
    - Review the existing Course Mappings on the left (which connects a class, subject, and teacher).
    - Select the department and click **Solve & Generate**.
