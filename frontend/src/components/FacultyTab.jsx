@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
 
-export default function FacultyTab({ faculty, departments, onAdd, onUpdate, onDelete }) {
+export default function FacultyTab({ faculty, departments, timeSlots = [], subjects = [], onAdd, onUpdate, onDelete }) {
   const [showModal, setShowModal] = useState(false);
   const [editingFaculty, setEditingFaculty] = useState(null);
   
@@ -10,9 +10,21 @@ export default function FacultyTab({ faculty, departments, onAdd, onUpdate, onDe
   const [departmentId, setDepartmentId] = useState('');
   const [maxWorkload, setMaxWorkload] = useState(20);
   const [selectedUnavail, setSelectedUnavail] = useState(new Set());
+  const [selectedSubjects, setSelectedSubjects] = useState(new Set());
+  const [filterType, setFilterType] = useState('ALL'); // 'ALL', 'THEORY', 'LAB', 'PLACEMENT'
 
-  const days = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
-  const periods = [1, 2, 3, 4, 5, 6];
+  const filteredFaculty = faculty.filter(fac => {
+    if (filterType === 'ALL') return true;
+    if (!fac.subjects || fac.subjects.length === 0) return false;
+    return fac.subjects.some(sub => sub.type?.toUpperCase() === filterType);
+  });
+
+  // Dynamically calculate days and periods from configured timeSlots
+  const dynamicDays = Array.from(new Set(timeSlots.map(ts => ts.day)));
+  const days = dynamicDays.length > 0 ? dynamicDays : ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
+  
+  const maxPeriodNo = timeSlots.length > 0 ? Math.max(...timeSlots.map(ts => ts.periodNo)) : 6;
+  const periods = Array.from({ length: maxPeriodNo }, (_, i) => i + 1);
 
   const handleOpenAdd = () => {
     setEditingFaculty(null);
@@ -21,6 +33,7 @@ export default function FacultyTab({ faculty, departments, onAdd, onUpdate, onDe
     setDepartmentId(departments[0]?.id || '');
     setMaxWorkload(20);
     setSelectedUnavail(new Set());
+    setSelectedSubjects(new Set());
     setShowModal(true);
   };
 
@@ -39,6 +52,13 @@ export default function FacultyTab({ faculty, departments, onAdd, onUpdate, onDe
       });
     }
     setSelectedUnavail(set);
+
+    const subjSet = new Set();
+    if (fac.subjects) {
+      fac.subjects.forEach(s => subjSet.add(s.id));
+    }
+    setSelectedSubjects(subjSet);
+
     setShowModal(true);
   };
 
@@ -60,9 +80,10 @@ export default function FacultyTab({ faculty, departments, onAdd, onUpdate, onDe
     const payload = {
       name,
       email,
-      department: { id: parseInt(departmentId) },
-      maxWorkload: parseInt(maxWorkload),
-      unavailableSlots: unavailStr
+      department: { id: parseInt(departmentId) || null },
+      maxWorkload: parseInt(maxWorkload) || 0,
+      unavailableSlots: unavailStr,
+      subjects: Array.from(selectedSubjects).map(id => ({ id }))
     };
 
     if (editingFaculty) {
@@ -85,6 +106,41 @@ export default function FacultyTab({ faculty, departments, onAdd, onUpdate, onDe
         </button>
       </div>
 
+      {/* Filter Buttons */}
+      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>Filter Type:</span>
+        <div style={{ display: 'flex', background: 'rgba(0,0,0,0.04)', padding: '4px', borderRadius: '8px' }}>
+          <button 
+            className={`btn ${filterType === 'ALL' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setFilterType('ALL')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            All Instructors
+          </button>
+          <button 
+            className={`btn ${filterType === 'THEORY' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setFilterType('THEORY')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            Theory Only
+          </button>
+          <button 
+            className={`btn ${filterType === 'LAB' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setFilterType('LAB')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            Lab Only
+          </button>
+          <button 
+            className={`btn ${filterType === 'PLACEMENT' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setFilterType('PLACEMENT')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            Placement Only
+          </button>
+        </div>
+      </div>
+
       <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
         <div className="table-container">
           <table>
@@ -93,24 +149,38 @@ export default function FacultyTab({ faculty, departments, onAdd, onUpdate, onDe
                 <th>Name</th>
                 <th>Email</th>
                 <th>Department</th>
+                <th>Subjects</th>
                 <th>Max Workload (Hrs/Wk)</th>
                 <th>Unavailable Days-Periods</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {faculty.length === 0 ? (
+              {filteredFaculty.length === 0 ? (
                 <tr>
-                  <td colSpan="6" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
-                    No faculty found. Click "Add Faculty" or "Seed Database" to add records.
+                  <td colSpan="7" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
+                    No faculty found matching the filter type.
                   </td>
                 </tr>
               ) : (
-                faculty.map((fac) => (
+                filteredFaculty.map((fac) => (
                   <tr key={fac.id}>
                     <td style={{ fontWeight: '600' }}>{fac.name}</td>
                     <td style={{ color: 'var(--text-secondary)' }}>{fac.email}</td>
                     <td><span style={{ background: 'rgba(99, 102, 241, 0.1)', color: 'var(--primary)', padding: '2px 8px', borderRadius: '4px', fontSize: '0.8rem', fontWeight: '600' }}>{fac.department?.name}</span></td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', maxWidth: '200px' }}>
+                        {fac.subjects && fac.subjects.length > 0 ? (
+                          fac.subjects.map(s => (
+                            <span key={s.id} style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', color: '#60a5fa', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: '600' }}>
+                              {s.code}
+                            </span>
+                          ))
+                        ) : (
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>None</span>
+                        )}
+                      </div>
+                    </td>
                     <td style={{ textAlign: 'center' }}>{fac.maxWorkload}</td>
                     <td style={{ maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
                       {fac.unavailableSlots ? fac.unavailableSlots.split(',').join(', ') : 'None'}
@@ -196,11 +266,47 @@ export default function FacultyTab({ faculty, departments, onAdd, onUpdate, onDe
                 </div>
               </div>
 
-              <div className="form-group">
+              <div className="form-group" style={{ marginTop: '1rem' }}>
+                <label className="form-label">Handles Subjects</label>
+                <div style={{ 
+                  maxHeight: '140px', 
+                  overflowY: 'auto', 
+                  border: '1px solid rgba(255,255,255,0.05)', 
+                  borderRadius: '8px', 
+                  padding: '0.5rem',
+                  background: 'rgba(0,0,0,0.15)'
+                }}>
+                  {subjects.length === 0 ? (
+                    <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', padding: '0.5rem', textAlign: 'center' }}>No subjects available. Please add them in the Subject Catalog.</div>
+                  ) : (
+                    subjects.map(sub => (
+                      <label key={sub.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '6px 8px', cursor: 'pointer', fontSize: '0.85rem', borderRadius: '4px', transition: 'background 0.15s' }} className="subject-checkbox-item">
+                        <input 
+                          type="checkbox"
+                          checked={selectedSubjects.has(sub.id)}
+                          onChange={(e) => {
+                            const copy = new Set(selectedSubjects);
+                            if (e.target.checked) copy.add(sub.id);
+                            else copy.delete(sub.id);
+                            setSelectedSubjects(copy);
+                          }}
+                          style={{ accentColor: 'var(--primary)', width: '16px', height: '16px', cursor: 'pointer' }}
+                        />
+                        <div>
+                          <span style={{ fontWeight: '600', color: '#e2e8f0', marginRight: '6px' }}>{sub.code}</span>
+                          <span style={{ color: 'var(--text-secondary)' }}>{sub.name}</span>
+                        </div>
+                      </label>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginTop: '1.5rem' }}>
                 <label className="form-label" style={{ marginBottom: '0.75rem' }}>Unavailable Time Slots (Block Off)</label>
                 <div style={{ 
                   display: 'grid', 
-                  gridTemplateColumns: 'repeat(7, 1fr)', 
+                  gridTemplateColumns: `repeat(${periods.length + 1}, 1fr)`, 
                   gap: '4px',
                   background: 'rgba(0,0,0,0.2)',
                   padding: '8px',

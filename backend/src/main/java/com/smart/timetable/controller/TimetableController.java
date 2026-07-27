@@ -2,7 +2,7 @@ package com.smart.timetable.controller;
 
 import com.smart.timetable.model.*;
 import com.smart.timetable.repository.*;
-import com.smart.timetable.scheduler.SchedulerEngine;
+import com.smart.timetable.service.TimetableGenerationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -36,7 +36,7 @@ public class TimetableController {
     private CourseAssignmentRepository courseAssignmentRepository;
 
     @Autowired
-    private SchedulerEngine schedulerEngine;
+    private TimetableGenerationService timetableGenerationService;
 
     @GetMapping("/entries")
     public List<TimetableEntry> getAll() {
@@ -59,9 +59,9 @@ public class TimetableController {
     }
 
     @PostMapping("/generate")
-    public ResponseEntity<?> generate(@RequestParam Long departmentId) {
+    public ResponseEntity<?> generate(@RequestParam String className) {
         try {
-            boolean success = schedulerEngine.generate(departmentId);
+            boolean success = timetableGenerationService.generate(className);
             if (success) {
                 return ResponseEntity.ok(Map.of("message", "Timetable generated successfully without conflicts."));
             } else {
@@ -130,73 +130,13 @@ public class TimetableController {
     }
 
     @DeleteMapping("/clear")
-    public ResponseEntity<?> clear(@RequestParam Long departmentId) {
-        timetableRepository.deleteByDepartmentId(departmentId);
+    public ResponseEntity<?> clear(@RequestParam String className) {
+        timetableRepository.deleteByClassName(className);
         return ResponseEntity.ok(Map.of("message", "Timetable cleared successfully."));
     }
 
     @PostMapping("/seed")
     public ResponseEntity<?> seed() {
-        // Clear all previous records
-        timetableRepository.deleteAll();
-        courseAssignmentRepository.deleteAll();
-        facultyRepository.deleteAll();
-        subjectRepository.deleteAll();
-        roomRepository.deleteAll();
-        timeSlotRepository.deleteAll();
-        departmentRepository.deleteAll();
-
-        // 1. Create Departments
-        Department cse = departmentRepository.save(new Department("Computer Science & Engineering"));
-        Department ece = departmentRepository.save(new Department("Electronics & Communication"));
-
-        // 2. Create Faculty
-        Faculty f1 = facultyRepository.save(new Faculty("Dr. Alan Turing", "turing@smart.com", cse, 18, "MONDAY-1"));
-        Faculty f2 = facultyRepository.save(new Faculty("Prof. Ada Lovelace", "lovelace@smart.com", cse, 22, "WEDNESDAY-5"));
-        Faculty f3 = facultyRepository.save(new Faculty("Dr. Grace Hopper", "hopper@smart.com", cse, 20, "FRIDAY-4,FRIDAY-5"));
-        Faculty f4 = facultyRepository.save(new Faculty("Mr. Claude Shannon", "shannon@smart.com", ece, 18, ""));
-
-        // 3. Create Subjects
-        Subject s1 = subjectRepository.save(new Subject("CS301", "Database Management Systems", 5, 4, "THEORY", cse));
-        Subject s2 = subjectRepository.save(new Subject("CS302", "Design & Analysis of Algorithms", 5, 4, "THEORY", cse));
-        Subject s3 = subjectRepository.save(new Subject("CS303", "DBMS Laboratory", 5, 3, "LAB", cse));
-        Subject s4 = subjectRepository.save(new Subject("CS501", "Compiler Design", 7, 4, "THEORY", cse));
-        Subject s5 = subjectRepository.save(new Subject("CS502", "Web Programming Lab", 7, 3, "LAB", cse));
-
-        // 4. Create Rooms
-        Room r1 = roomRepository.save(new Room("Room 101", 60, "CLASSROOM"));
-        Room r2 = roomRepository.save(new Room("Room 102", 60, "CLASSROOM"));
-        Room r3 = roomRepository.save(new Room("Systems Lab", 45, "LAB"));
-        Room r4 = roomRepository.save(new Room("Network Lab", 45, "LAB"));
-
-        // 5. Create TimeSlots (Monday to Friday, 6 periods each)
-        String[] days = {"MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"};
-        List<TimeSlot> slots = new ArrayList<>();
-        for (String day : days) {
-            slots.add(new TimeSlot(day, 1, "09:00", "09:50"));
-            slots.add(new TimeSlot(day, 2, "09:55", "10:45"));
-            slots.add(new TimeSlot(day, 3, "11:00", "11:50"));
-            slots.add(new TimeSlot(day, 4, "11:55", "12:45"));
-            slots.add(new TimeSlot(day, 5, "14:00", "14:50"));
-            slots.add(new TimeSlot(day, 6, "14:55", "15:45"));
-        }
-        timeSlotRepository.saveAll(slots);
-
-        // 6. Create Course Assignments
-        // III CSE A (Semester 5)
-        courseAssignmentRepository.save(new CourseAssignment("III CSE A", s1, f1, r1));
-        courseAssignmentRepository.save(new CourseAssignment("III CSE A", s2, f2, r1));
-        courseAssignmentRepository.save(new CourseAssignment("III CSE A", s3, f1, r3));
-        
-        // III CSE B (Semester 5)
-        courseAssignmentRepository.save(new CourseAssignment("III CSE B", s1, f3, r2));
-        courseAssignmentRepository.save(new CourseAssignment("III CSE B", s2, f2, r2));
-        courseAssignmentRepository.save(new CourseAssignment("III CSE B", s3, f3, r3));
-
-        // IV CSE A (Semester 7)
-        courseAssignmentRepository.save(new CourseAssignment("IV CSE A", s4, f1, r1));
-        courseAssignmentRepository.save(new CourseAssignment("IV CSE A", s5, f2, r4));
-
-        return ResponseEntity.ok(Map.of("message", "Demo database seeded successfully."));
+        return ResponseEntity.badRequest().body(Map.of("message", "Database seeding is disabled."));
     }
 }

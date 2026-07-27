@@ -1,38 +1,53 @@
 import React, { useState } from 'react';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
 
-export default function RoomTab({ rooms, onAdd, onUpdate, onDelete }) {
+export default function RoomTab({ rooms, entries, onAdd, onUpdate, onDelete }) {
   const [showModal, setShowModal] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
-
+ 
   const [name, setName] = useState('');
-  const [capacity, setCapacity] = useState(60);
+  const [studentCount, setStudentCount] = useState(60);
   const [type, setType] = useState('CLASSROOM');
+  const [allottedClass, setAllottedClass] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [isCustomClass, setIsCustomClass] = useState(false);
+ 
+  const classes = Array.from(new Set(
+    (entries || []).map(e => e.className)
+      .concat(rooms.map(r => r.allottedClass))
+  ))
+  .filter(Boolean)
+  .sort();
 
   const handleOpenAdd = () => {
     setEditingRoom(null);
     setName('');
-    setCapacity(60);
+    setStudentCount(60);
     setType('CLASSROOM');
+    setAllottedClass('');
+    setIsCustomClass(false);
     setShowModal(true);
   };
-
+ 
   const handleOpenEdit = (rm) => {
     setEditingRoom(rm);
     setName(rm.name);
-    setCapacity(rm.capacity);
+    setStudentCount(rm.studentCount !== undefined ? rm.studentCount : rm.capacity || 60);
     setType(rm.type);
+    setAllottedClass(rm.allottedClass || '');
+    setIsCustomClass(false);
     setShowModal(true);
   };
-
+ 
   const handleSubmit = (e) => {
     e.preventDefault();
     const payload = {
       name,
-      capacity: parseInt(capacity),
-      type
+      studentCount: parseInt(studentCount),
+      type,
+      allottedClass
     };
-
+ 
     if (editingRoom) {
       onUpdate(editingRoom.id, payload);
     } else {
@@ -53,29 +68,65 @@ export default function RoomTab({ rooms, onAdd, onUpdate, onDelete }) {
         </button>
       </div>
 
-      <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
-        <div className="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Room Name</th>
-                <th>Capacity</th>
-                <th>Category</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rooms.length === 0 ? (
-                <tr>
-                  <td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
-                    No rooms found. Click "Add Room" or "Seed Database" to add records.
-                  </td>
-                </tr>
-              ) : (
-                rooms.map((rm) => (
+      {/* Filter Buttons */}
+      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>Filter Category:</span>
+        <div style={{ display: 'flex', background: 'rgba(0,0,0,0.04)', padding: '4px', borderRadius: '8px' }}>
+          <button 
+            className={`btn ${categoryFilter === 'ALL' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setCategoryFilter('ALL')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            All Rooms
+          </button>
+          <button 
+            className={`btn ${categoryFilter === 'CLASSROOM' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setCategoryFilter('CLASSROOM')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            Classrooms Only
+          </button>
+          <button 
+            className={`btn ${categoryFilter === 'LAB' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setCategoryFilter('LAB')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            Labs Only
+          </button>
+        </div>
+      </div>
+
+      {(() => {
+        const filteredRooms = rooms.filter(rm => {
+          if (categoryFilter === 'ALL') return true;
+          return rm.type === categoryFilter;
+        });
+
+        return (
+          <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
+            <div className="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Room Name</th>
+                    <th>Students Count</th>
+                    <th>Category</th>
+                    <th>Allotted Class</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRooms.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
+                        No rooms found matching the filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRooms.map((rm) => (
                   <tr key={rm.id}>
                     <td style={{ fontWeight: '600' }}>{rm.name}</td>
-                    <td>{rm.capacity} Seats</td>
+                    <td>{rm.studentCount !== undefined ? rm.studentCount : rm.capacity} Students</td>
                     <td>
                       <span style={{ 
                         background: rm.type === 'LAB' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(99, 102, 241, 0.1)', 
@@ -87,6 +138,9 @@ export default function RoomTab({ rooms, onAdd, onUpdate, onDelete }) {
                       }}>
                         {rm.type}
                       </span>
+                    </td>
+                    <td style={{ fontWeight: '600', color: 'var(--text-secondary)' }}>
+                      {rm.allottedClass || 'Not Allotted'}
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
@@ -105,6 +159,8 @@ export default function RoomTab({ rooms, onAdd, onUpdate, onDelete }) {
           </table>
         </div>
       </div>
+        );
+      })()}
 
       {showModal && (
         <div className="modal-overlay">
@@ -125,7 +181,7 @@ export default function RoomTab({ rooms, onAdd, onUpdate, onDelete }) {
                   value={name} 
                   onChange={(e) => setName(e.target.value)} 
                   required 
-                  placeholder="e.g. LHS-102 or Systems Lab"
+                  placeholder="e.g. MBIII 102 or Lab 6"
                 />
               </div>
 
@@ -142,17 +198,53 @@ export default function RoomTab({ rooms, onAdd, onUpdate, onDelete }) {
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Seating Capacity</label>
+                  <label className="form-label">Students Count</label>
                   <input 
                     type="number" 
                     className="form-control" 
-                    value={capacity} 
-                    onChange={(e) => setCapacity(e.target.value)} 
+                    value={studentCount} 
+                    onChange={(e) => setStudentCount(e.target.value)} 
                     required 
                     min="1"
                     max="500"
                   />
                 </div>
+              </div>
+ 
+              <div className="form-group">
+                <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Allotted Class Section</span>
+                  <button 
+                    type="button" 
+                    onClick={() => {
+                      setIsCustomClass(!isCustomClass);
+                      setAllottedClass('');
+                    }}
+                    style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.75rem', fontWeight: '600', cursor: 'pointer', padding: 0 }}
+                  >
+                    {isCustomClass ? 'Choose Existing' : '+ Create New'}
+                  </button>
+                </label>
+                {isCustomClass ? (
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    value={allottedClass} 
+                    onChange={(e) => setAllottedClass(e.target.value)} 
+                    placeholder="e.g. III CSE A (or leave empty for shared labs)"
+                  />
+                ) : (
+                  <select 
+                    className="form-control" 
+                    value={allottedClass} 
+                    onChange={(e) => setAllottedClass(e.target.value)}
+                  >
+                    <option value="">-- Choose Class (Or None) --</option>
+                    {classes.map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem' }}>

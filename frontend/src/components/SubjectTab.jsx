@@ -7,17 +7,23 @@ export default function SubjectTab({ subjects, departments, onAdd, onUpdate, onD
 
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [shortName, setShortName] = useState('');
   const [semester, setSemester] = useState(1);
-  const [periodsPerWeek, setPeriodsPerWeek] = useState(4);
   const [type, setType] = useState('THEORY');
   const [departmentId, setDepartmentId] = useState('');
+  const [filterType, setFilterType] = useState('ALL'); // 'ALL', 'THEORY', 'LAB', 'PLACEMENT'
+
+  const filteredSubjects = subjects.filter(sub => {
+    if (filterType === 'ALL') return true;
+    return sub.type?.toUpperCase() === filterType;
+  });
 
   const handleOpenAdd = () => {
     setEditingSubject(null);
     setCode('');
     setName('');
+    setShortName('');
     setSemester(1);
-    setPeriodsPerWeek(4);
     setType('THEORY');
     setDepartmentId(departments[0]?.id || '');
     setShowModal(true);
@@ -27,8 +33,8 @@ export default function SubjectTab({ subjects, departments, onAdd, onUpdate, onD
     setEditingSubject(sub);
     setCode(sub.code);
     setName(sub.name);
+    setShortName(sub.shortName || '');
     setSemester(sub.semester);
-    setPeriodsPerWeek(sub.periodsPerWeek);
     setType(sub.type);
     setDepartmentId(sub.department?.id || '');
     setShowModal(true);
@@ -39,10 +45,10 @@ export default function SubjectTab({ subjects, departments, onAdd, onUpdate, onD
     const payload = {
       code,
       name,
-      semester: parseInt(semester),
-      periodsPerWeek: parseInt(periodsPerWeek),
+      shortName,
+      semester: parseInt(semester) || 1,
       type,
-      department: { id: parseInt(departmentId) }
+      department: { id: parseInt(departmentId) || null }
     };
 
     if (editingSubject) {
@@ -65,6 +71,41 @@ export default function SubjectTab({ subjects, departments, onAdd, onUpdate, onD
         </button>
       </div>
 
+      {/* Filter Buttons */}
+      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-secondary)' }}>Filter Type:</span>
+        <div style={{ display: 'flex', background: 'rgba(0,0,0,0.04)', padding: '4px', borderRadius: '8px' }}>
+          <button 
+            className={`btn ${filterType === 'ALL' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setFilterType('ALL')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            All Subjects
+          </button>
+          <button 
+            className={`btn ${filterType === 'THEORY' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setFilterType('THEORY')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            Theory Only
+          </button>
+          <button 
+            className={`btn ${filterType === 'LAB' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setFilterType('LAB')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            Lab Only
+          </button>
+          <button 
+            className={`btn ${filterType === 'PLACEMENT' ? 'btn-primary' : 'btn-secondary'}`} 
+            onClick={() => setFilterType('PLACEMENT')}
+            style={{ padding: '6px 14px', fontSize: '0.8rem', boxShadow: 'none' }}
+          >
+            Placement Only
+          </button>
+        </div>
+      </div>
+
       <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
         <div className="table-container">
           <table>
@@ -72,30 +113,31 @@ export default function SubjectTab({ subjects, departments, onAdd, onUpdate, onD
               <tr>
                 <th>Code</th>
                 <th>Name</th>
+                <th>Short Name</th>
                 <th>Semester</th>
                 <th>Type</th>
-                <th>Periods/Week</th>
                 <th>Department</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {subjects.length === 0 ? (
+              {filteredSubjects.length === 0 ? (
                 <tr>
                   <td colSpan="7" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
-                    No subjects found. Click "Add Subject" or "Seed Database" to add records.
+                    No subjects found matching the filter type.
                   </td>
                 </tr>
               ) : (
-                subjects.map((sub) => (
+                filteredSubjects.map((sub) => (
                   <tr key={sub.id}>
                     <td style={{ fontWeight: '700', color: 'var(--primary)' }}>{sub.code}</td>
                     <td style={{ fontWeight: '600' }}>{sub.name}</td>
+                    <td style={{ fontWeight: '600', color: 'var(--text-secondary)' }}>{sub.shortName || '-'}</td>
                     <td style={{ textAlign: 'center' }}>Sem {sub.semester}</td>
                     <td>
                       <span style={{ 
-                        background: sub.type === 'LAB' ? 'rgba(168, 85, 247, 0.1)' : 'rgba(59, 130, 246, 0.1)', 
-                        color: sub.type === 'LAB' ? 'var(--secondary)' : 'var(--accent)', 
+                        background: sub.type === 'LAB' ? 'rgba(139, 92, 246, 0.08)' : sub.type === 'PLACEMENT' ? 'rgba(16, 185, 129, 0.08)' : 'rgba(13, 148, 136, 0.08)', 
+                        color: sub.type === 'LAB' ? 'var(--secondary)' : sub.type === 'PLACEMENT' ? 'var(--success)' : 'var(--primary)', 
                         padding: '2px 8px', 
                         borderRadius: '4px', 
                         fontSize: '0.8rem', 
@@ -104,7 +146,6 @@ export default function SubjectTab({ subjects, departments, onAdd, onUpdate, onD
                         {sub.type}
                       </span>
                     </td>
-                    <td style={{ textAlign: 'center', fontWeight: '600' }}>{sub.periodsPerWeek}</td>
                     <td><span style={{ color: 'var(--text-secondary)' }}>{sub.department?.name}</span></td>
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
@@ -135,7 +176,7 @@ export default function SubjectTab({ subjects, departments, onAdd, onUpdate, onD
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 2fr 1.2fr', gap: '1rem' }}>
                 <div className="form-group">
                   <label className="form-label">Subject Code</label>
                   <input 
@@ -158,34 +199,31 @@ export default function SubjectTab({ subjects, departments, onAdd, onUpdate, onD
                     placeholder="e.g. Compiler Design"
                   />
                 </div>
+                <div className="form-group">
+                  <label className="form-label">Short Name</label>
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    value={shortName} 
+                    onChange={(e) => setShortName(e.target.value)} 
+                    required 
+                    placeholder="e.g. CD"
+                  />
+                </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
                 <div className="form-group">
                   <label className="form-label">Type</label>
                   <select 
                     className="form-control" 
                     value={type} 
-                    onChange={(e) => {
-                      setType(e.target.value);
-                      if (e.target.value === 'LAB') setPeriodsPerWeek(3); // default lab duration
-                    }}
+                    onChange={(e) => setType(e.target.value)}
                   >
                     <option value="THEORY">Theory</option>
                     <option value="LAB">Laboratory</option>
+                    <option value="PLACEMENT">Placement</option>
                   </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Periods per Week</label>
-                  <input 
-                    type="number" 
-                    className="form-control" 
-                    value={periodsPerWeek} 
-                    onChange={(e) => setPeriodsPerWeek(e.target.value)} 
-                    required 
-                    min="1"
-                    max="10"
-                  />
                 </div>
               </div>
 

@@ -32,6 +32,7 @@ public class FacultyController {
             fac.setDepartment(details.getDepartment());
             fac.setMaxWorkload(details.getMaxWorkload());
             fac.setUnavailableSlots(details.getUnavailableSlots());
+            fac.setSubjects(details.getSubjects());
             return ResponseEntity.ok(repository.save(fac));
         }).orElse(ResponseEntity.notFound().build());
     }

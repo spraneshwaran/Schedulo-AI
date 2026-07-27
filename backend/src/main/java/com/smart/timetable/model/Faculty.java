@@ -1,38 +1,41 @@
 package com.smart.timetable.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.DBRef;
+import org.springframework.data.mongodb.core.mapping.Document;
+import java.util.List;
+import java.util.ArrayList;
 
-@Entity
-@Table(name = "faculty")
+@Document(collection = "faculty")
 public class Faculty {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, unique = true)
+    @Indexed(unique = true)
     private String email;
 
-    @ManyToOne
-    @JoinColumn(name = "department_id", nullable = false)
+    @DBRef
     private Department department;
 
-    @Column(name = "max_workload", nullable = false)
     private int maxWorkload = 22; // max periods per week
 
-    @Column(name = "unavailable_slots", length = 1000)
     private String unavailableSlots; // comma separated "DAY-PERIOD" e.g. "MONDAY-1,TUESDAY-3"
+
+    @DBRef
+    private List<Subject> subjects = new ArrayList<>();
 
     public Faculty() {}
 
-    public Faculty(String name, String email, Department department, int maxWorkload, String unavailableSlots) {
+    public Faculty(String name, String email, Department department, int maxWorkload, String unavailableSlots, List<Subject> subjects) {
         this.name = name;
         this.email = email;
         this.department = department;
         this.maxWorkload = maxWorkload;
         this.unavailableSlots = unavailableSlots;
+        this.subjects = subjects != null ? subjects : new ArrayList<>();
     }
 
     public Long getId() { return id; }
@@ -47,4 +50,6 @@ public class Faculty {
     public void setMaxWorkload(int maxWorkload) { this.maxWorkload = maxWorkload; }
     public String getUnavailableSlots() { return unavailableSlots; }
     public void setUnavailableSlots(String unavailableSlots) { this.unavailableSlots = unavailableSlots; }
+    public List<Subject> getSubjects() { return subjects; }
+    public void setSubjects(List<Subject> subjects) { this.subjects = subjects; }
 }

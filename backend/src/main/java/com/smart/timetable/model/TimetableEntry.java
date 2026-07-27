@@ -1,35 +1,29 @@
 package com.smart.timetable.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.DBRef;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Entity
-@Table(name = "timetable_entries")
+@Document(collection = "timetable_entries")
 public class TimetableEntry {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "class_name", nullable = false)
     private String className; // e.g. "III CSE A"
 
-    @ManyToOne
-    @JoinColumn(name = "department_id", nullable = false)
+    @DBRef
     private Department department;
 
-    @ManyToOne
-    @JoinColumn(name = "subject_id", nullable = false)
+    @DBRef
     private Subject subject;
 
-    @ManyToOne
-    @JoinColumn(name = "faculty_id", nullable = false)
+    @DBRef
     private Faculty faculty;
 
-    @ManyToOne
-    @JoinColumn(name = "room_id", nullable = false)
+    @DBRef
     private Room room;
 
-    @ManyToOne
-    @JoinColumn(name = "timeslot_id", nullable = false)
+    @DBRef
     private TimeSlot timeSlot;
 
     public TimetableEntry() {}

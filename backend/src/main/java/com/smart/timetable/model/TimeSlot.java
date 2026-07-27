@@ -1,26 +1,21 @@
 package com.smart.timetable.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Entity
-@Table(name = "timeslots", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"day", "period_no"})
+@Document(collection = "timeslots")
+@CompoundIndexes({
+    @CompoundIndex(name = "day_period_idx", def = "{'day': 1, 'periodNo': 1}", unique = true)
 })
 public class TimeSlot {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
     private String day; // "MONDAY", "TUESDAY", etc.
-
-    @Column(name = "period_no", nullable = false)
     private int periodNo;
-
-    @Column(name = "start_time", nullable = false)
     private String startTime;
-
-    @Column(name = "end_time", nullable = false)
     private String endTime;
 
     public TimeSlot() {}

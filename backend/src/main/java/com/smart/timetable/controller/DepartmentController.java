@@ -25,6 +25,7 @@ public class DepartmentController {
     public ResponseEntity<Department> update(@PathVariable Long id, @RequestBody Department deptDetails) {
         return repository.findById(id).map(dept -> {
             dept.setName(deptDetails.getName());
+            dept.setShortName(deptDetails.getShortName());
             return ResponseEntity.ok(repository.save(dept));
         }).orElse(ResponseEntity.notFound().build());
     }

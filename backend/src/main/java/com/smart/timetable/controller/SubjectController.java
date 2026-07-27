@@ -29,8 +29,8 @@ public class SubjectController {
         return repository.findById(id).map(sub -> {
             sub.setName(details.getName());
             sub.setCode(details.getCode());
+            sub.setShortName(details.getShortName());
             sub.setSemester(details.getSemester());
-            sub.setPeriodsPerWeek(details.getPeriodsPerWeek());
             sub.setType(details.getType());
             sub.setDepartment(details.getDepartment());
             return ResponseEntity.ok(repository.save(sub));

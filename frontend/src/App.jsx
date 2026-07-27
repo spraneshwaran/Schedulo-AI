@@ -8,6 +8,8 @@ import {
   CalendarRange, 
   CheckCircle, 
   AlertTriangle,
+  BarChart3,
+  Layers,
   X 
 } from 'lucide-react';
 
@@ -17,8 +19,10 @@ import SubjectTab from './components/SubjectTab';
 import RoomTab from './components/RoomTab';
 import TimeSlotTab from './components/TimeSlotTab';
 import TimetableGenerator from './components/TimetableGenerator';
+import ReportsTab from './components/ReportsTab';
+import DepartmentTab from './components/DepartmentTab';
 
-const API_BASE = 'http://localhost:8080/api';
+const API_BASE = 'http://localhost:8081/api';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('DASHBOARD');
@@ -79,24 +83,27 @@ export default function App() {
       }
 
       // 2. Faculty
+      let facs = [];
       const facRes = await fetch(`${API_BASE}/faculty`);
       if (facRes.ok) {
-        const data = await facRes.json();
-        setFaculty(data);
+        facs = await facRes.json();
+        setFaculty(facs);
       }
 
       // 3. Subjects
+      let subs = [];
       const subRes = await fetch(`${API_BASE}/subjects`);
       if (subRes.ok) {
-        const data = await subRes.json();
-        setSubjects(data);
+        subs = await subRes.json();
+        setSubjects(subs);
       }
 
       // 4. Rooms
+      let rms = [];
       const roomRes = await fetch(`${API_BASE}/rooms`);
       if (roomRes.ok) {
-        const data = await roomRes.json();
-        setRooms(data);
+        rms = await roomRes.json();
+        setRooms(rms);
       }
 
       // 5. Timeslots
@@ -123,14 +130,14 @@ export default function App() {
       // Update statistics
       setStats({
         departments: depts.length,
-        faculty: faculty.length,
-        subjects: subjects.length,
-        rooms: rooms.length
+        faculty: facs.length,
+        subjects: subs.length,
+        rooms: rms.length
       });
 
     } catch (error) {
       console.error("API error details:", error);
-      showToast("Backend Server is Offline. Ensure Spring Boot is running on port 8080.", "error");
+      showToast("Backend Server is Offline. Ensure Spring Boot is running on port 8081.", "error");
     }
   };
 
@@ -273,11 +280,12 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         showToast("Room added successfully.");
         fetchAllData();
       } else {
-        showToast("Error adding room.", "error");
+        showToast(data.message || "Error adding room.", "error");
       }
     } catch (err) {
       showToast("Server connection error.", "error");
@@ -291,11 +299,12 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         showToast("Room settings updated.");
         fetchAllData();
       } else {
-        showToast("Error updating room.", "error");
+        showToast(data.message || "Error updating room.", "error");
       }
     } catch (err) {
       showToast("Server connection error.", "error");
@@ -310,6 +319,63 @@ export default function App() {
         fetchAllData();
       } else {
         showToast("Could not delete room.", "error");
+      }
+    } catch (err) {
+      showToast("Server connection error.", "error");
+    }
+  };
+
+  // Department Actions
+  const handleAddDepartment = async (deptName, shortName) => {
+    try {
+      const res = await fetch(`${API_BASE}/departments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: deptName, shortName })
+      });
+      if (res.ok) {
+        showToast("Department added successfully.");
+        fetchAllData();
+        return true;
+      } else {
+        showToast("Error adding department.", "error");
+        return false;
+      }
+    } catch (err) {
+      showToast("Server connection error.", "error");
+      return false;
+    }
+  };
+
+  const handleUpdateDepartment = async (id, deptName, shortName) => {
+    try {
+      const res = await fetch(`${API_BASE}/departments/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: deptName, shortName })
+      });
+      if (res.ok) {
+        showToast("Department updated successfully.");
+        fetchAllData();
+        return true;
+      } else {
+        showToast("Error updating department.", "error");
+        return false;
+      }
+    } catch (err) {
+      showToast("Server connection error.", "error");
+      return false;
+    }
+  };
+
+  const handleDeleteDepartment = async (id) => {
+    try {
+      const res = await fetch(`${API_BASE}/departments/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast("Department deleted.");
+        fetchAllData();
+      } else {
+        showToast("Could not delete department.", "error");
       }
     } catch (err) {
       showToast("Server connection error.", "error");
@@ -383,9 +449,9 @@ export default function App() {
   };
 
   // Timetable Generator Actions
-  const handleGenerateTimetable = async (deptId) => {
+  const handleGenerateTimetable = async (className) => {
     try {
-      const res = await fetch(`${API_BASE}/timetable/generate?departmentId=${deptId}`, { method: 'POST' });
+      const res = await fetch(`${API_BASE}/timetable/generate?className=${encodeURIComponent(className)}`, { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
         showToast("Timetable generated successfully without conflicts!");
@@ -420,9 +486,9 @@ export default function App() {
     }
   };
 
-  const handleClearTimetable = async (deptId) => {
+  const handleClearTimetable = async (className) => {
     try {
-      const res = await fetch(`${API_BASE}/timetable/clear?departmentId=${deptId}`, { method: 'DELETE' });
+      const res = await fetch(`${API_BASE}/timetable/clear?className=${encodeURIComponent(className)}`, { method: 'DELETE' });
       if (res.ok) {
         showToast("Timetable schedule cleared.");
         fetchAllData();
@@ -451,6 +517,12 @@ export default function App() {
             onClick={() => setActiveTab('DASHBOARD')}
           >
             <LayoutDashboard /> Dashboard
+          </div>
+          <div 
+            className={`nav-item ${activeTab === 'DEPARTMENTS' ? 'active' : ''}`}
+            onClick={() => setActiveTab('DEPARTMENTS')}
+          >
+            <Layers /> Departments
           </div>
           <div 
             className={`nav-item ${activeTab === 'FACULTY' ? 'active' : ''}`}
@@ -482,6 +554,12 @@ export default function App() {
           >
             <CalendarRange /> Timetable AI
           </div>
+          <div 
+            className={`nav-item ${activeTab === 'REPORTS' ? 'active' : ''}`}
+            onClick={() => setActiveTab('REPORTS')}
+          >
+            <BarChart3 /> Analytics Reports
+          </div>
         </nav>
 
         <div style={{ marginTop: 'auto', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -507,10 +585,21 @@ export default function App() {
           </>
         )}
 
+        {activeTab === 'DEPARTMENTS' && (
+          <DepartmentTab 
+            departments={departments}
+            onAdd={handleAddDepartment}
+            onUpdate={handleUpdateDepartment}
+            onDelete={handleDeleteDepartment}
+          />
+        )}
+
         {activeTab === 'FACULTY' && (
           <FacultyTab 
             faculty={faculty} 
             departments={departments}
+            timeSlots={timeSlots}
+            subjects={subjects}
             onAdd={handleAddFaculty}
             onUpdate={handleUpdateFaculty}
             onDelete={handleDeleteFaculty}
@@ -530,6 +619,7 @@ export default function App() {
         {activeTab === 'ROOMS' && (
           <RoomTab 
             rooms={rooms}
+            entries={entries}
             onAdd={handleAddRoom}
             onUpdate={handleUpdateRoom}
             onDelete={handleDeleteRoom}
@@ -551,6 +641,7 @@ export default function App() {
             rooms={rooms}
             timeSlots={timeSlots}
             departments={departments}
+            subjects={subjects}
             onGenerate={handleGenerateTimetable}
             onUpdateEntry={handleUpdateEntry}
             onClear={handleClearTimetable}
@@ -558,6 +649,17 @@ export default function App() {
             assignments={assignments}
             onAddAssignment={handleAddAssignment}
             onDeleteAssignment={handleDeleteAssignment}
+          />
+        )}
+
+        {activeTab === 'REPORTS' && (
+          <ReportsTab 
+            entries={entries}
+            faculty={faculty}
+            rooms={rooms}
+            timeSlots={timeSlots}
+            departments={departments}
+            subjects={subjects}
           />
         )}
       </main>

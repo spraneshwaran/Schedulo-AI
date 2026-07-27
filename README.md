@@ -46,22 +46,18 @@ Smart AI/
 Ensure you have the following installed on your machine:
 - **Java JDK 21+** (System is verified running Java 26)
 - **Node.js (v18+)**
-- **Docker Desktop** (optional, for MySQL)
+- **MongoDB Community Server** (running locally on port `27017`) or Docker
 
 ---
 
-### Step 1: Running the Database (Choose Option A or B)
+### Step 1: Start the Database (MongoDB)
 
-#### Option A: Running with Docker (Recommended for MySQL)
-1. Make sure **Docker Desktop** is running.
-2. Open your terminal in the root directory `d:\Project\Smart AI` and run:
-   ```bash
-   docker compose up -d
-   ```
-   *This starts a MySQL instance on port `3306` with database name `timetabledb`.*
-
-#### Option B: Running with H2 Fallback (No Setup Required)
-If you don't have Docker running, Schedulo AI will automatically fall back to an **H2 file-based local database**. You do not need to install anything! The system runs out-of-the-box using the file `./backend/data/timetabledb`.
+Make sure a MongoDB instance is running locally on port `27017`.
+* If you have MongoDB installed locally as a service, it starts automatically.
+* Alternatively, if you prefer running via Docker, you can start a MongoDB container using:
+  ```bash
+  docker run -d -p 27017:27017 --name mongodb mongo:latest
+  ```
 
 ---
 
@@ -72,16 +68,10 @@ If you don't have Docker running, Schedulo AI will automatically fall back to an
    cd backend
    ```
 2. Run the application:
-   - **For Docker/MySQL option**:
-     ```powershell
-     ./gradlew bootRun
-     ```
-   - **For H2 database fallback option**:
-     ```powershell
-     ./gradlew bootRun --args='--spring.profiles.active=h2'
-     ```
+   ```powershell
+   ./gradlew bootRun
+   ```
 3. The backend API is now running at: `http://localhost:8080`
-   - *If running H2, you can debug and view database tables at `http://localhost:8080/h2-console` (Username: `sa`, Password: `password`, JDBC URL: `jdbc:h2:file:./data/timetabledb`).*
 
 ---
 

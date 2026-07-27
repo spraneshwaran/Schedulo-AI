@@ -14,41 +14,92 @@ export default function TimeSlotTab({ timeSlots, onBulkGenerate, onClearAll }) {
   const [periodsCount, setPeriodsCount] = useState(6);
   const [durationMinutes, setDurationMinutes] = useState(50);
   const [breakMinutes, setBreakMinutes] = useState(10);
-  
+  const [breakInterval, setBreakInterval] = useState(1);
   const [startTime, setStartTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('16:30');
+  
+  const [lunchEnabled, setLunchEnabled] = useState(true);
+  const [lunchStartTime, setLunchStartTime] = useState('12:45');
+  const [lunchDuration, setLunchDuration] = useState(45);
 
   const handleGenerate = () => {
-    // Generate timeslot objects
     const selectedDays = Object.keys(days).filter(d => days[d]);
     const slots = [];
     
-    selectedDays.forEach(day => {
-      let currentHour = parseInt(startTime.split(':')[0]);
-      let currentMin = parseInt(startTime.split(':')[1]);
+    const startHour = parseInt(startTime.split(':')[0]) || 9;
+    const startMin = parseInt(startTime.split(':')[1]) || 0;
+    const startTimeMins = startHour * 60 + startMin;
 
-      for (let p = 1; p <= parseInt(periodsCount); p++) {
-        // Calculate end time
-        let startHourStr = String(currentHour).padStart(2, '0');
-        let startMinStr = String(currentMin).padStart(2, '0');
-        
-        let totalMinutes = currentMin + parseInt(durationMinutes);
-        let endHour = currentHour + Math.floor(totalMinutes / 60);
-        let endMin = totalMinutes % 60;
-        
-        let endHourStr = String(endHour).padStart(2, '0');
-        let endMinStr = String(endMin).padStart(2, '0');
-        
+    const endHour = parseInt(endTime.split(':')[0]) || 17;
+    const endMin = parseInt(endTime.split(':')[1]) || 0;
+    const endTimeMins = endHour * 60 + endMin;
+
+    const lunchHour = parseInt(lunchStartTime.split(':')[0]) || 12;
+    const lunchMin = parseInt(lunchStartTime.split(':')[1]) || 45;
+    const lunchStartMins = lunchHour * 60 + lunchMin;
+    const lunchEndMins = lunchStartMins + (parseInt(lunchDuration) || 45);
+
+    const durationVal = Math.max(15, parseInt(durationMinutes) || 45);
+    const breakVal = Math.max(0, parseInt(breakMinutes) || 0);
+    const maxPeriods = parseInt(periodsCount) || 8;
+    const interval = parseInt(breakInterval) || 1;
+
+    selectedDays.forEach(day => {
+      let currentTimeMins = startTimeMins;
+      let p = 1;
+      let lunchTaken = false;
+
+      while (p <= maxPeriods && currentTimeMins < endTimeMins) {
+        // Check if we are currently at or past lunch start time
+        if (lunchEnabled && !lunchTaken && currentTimeMins >= lunchStartMins) {
+          currentTimeMins = Math.max(currentTimeMins, lunchEndMins);
+          lunchTaken = true;
+          continue;
+        }
+
+        let periodEndMins = currentTimeMins + durationVal;
+
+        // Check if next period would overlap with lunch start time
+        if (lunchEnabled && !lunchTaken && periodEndMins > lunchStartMins) {
+          currentTimeMins = lunchEndMins;
+          lunchTaken = true;
+          continue;
+        }
+
+        // Check if period exceeds day end time
+        if (periodEndMins > endTimeMins) {
+          break;
+        }
+
+        let startHStr = String(Math.floor(currentTimeMins / 60)).padStart(2, '0');
+        let startMStr = String(currentTimeMins % 60).padStart(2, '0');
+        let endHStr = String(Math.floor(periodEndMins / 60)).padStart(2, '0');
+        let endMStr = String(periodEndMins % 60).padStart(2, '0');
+
         slots.push({
           day,
           periodNo: p,
-          startTime: `${startHourStr}:${startMinStr}`,
-          endTime: `${endHourStr}:${endMinStr}`
+          startTime: `${startHStr}:${startMStr}`,
+          endTime: `${endHStr}:${endMStr}`
         });
 
-        // Add duration + break for next start time
-        let nextStartMin = endMin + parseInt(breakMinutes);
-        currentHour = endHour + Math.floor(nextStartMin / 60);
-        currentMin = nextStartMin % 60;
+        // Determine if we apply break after this period
+        const applyBreak = (p % interval === 0);
+        
+        // If the next period fits without a break, but would overlap with lunch if we add a break, omit the break!
+        let skipBreakForLunch = false;
+        if (lunchEnabled && !lunchTaken && applyBreak) {
+          let nextPeriodEndWithoutBreak = periodEndMins + durationVal;
+          let nextPeriodEndWithBreak = periodEndMins + breakVal + durationVal;
+          if (nextPeriodEndWithoutBreak <= lunchStartMins && nextPeriodEndWithBreak > lunchStartMins) {
+            skipBreakForLunch = true;
+          }
+        }
+
+        const finalBreakVal = (applyBreak && !skipBreakForLunch) ? breakVal : 0;
+        currentTimeMins = periodEndMins + finalBreakVal;
+        
+        p++;
       }
     });
 
@@ -112,19 +163,28 @@ export default function TimeSlotTab({ timeSlots, onBulkGenerate, onClearAll }) {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Periods per Day</label>
+              <label className="form-label">Day End Time</label>
               <input 
-                type="number" 
+                type="time" 
                 className="form-control" 
-                min="1" 
-                max="10"
-                value={periodsCount}
-                onChange={(e) => setPeriodsCount(e.target.value)}
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
               />
             </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="form-group">
+              <label className="form-label">Periods per Day</label>
+              <input 
+                type="number" 
+                className="form-control" 
+                min="1" 
+                max="12"
+                value={periodsCount}
+                onChange={(e) => setPeriodsCount(e.target.value)}
+              />
+            </div>
             <div className="form-group">
               <label className="form-label">Period Duration (Mins)</label>
               <input 
@@ -136,6 +196,9 @@ export default function TimeSlotTab({ timeSlots, onBulkGenerate, onClearAll }) {
                 onChange={(e) => setDurationMinutes(e.target.value)}
               />
             </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div className="form-group">
               <label className="form-label">Break Buffer (Mins)</label>
               <input 
@@ -147,9 +210,64 @@ export default function TimeSlotTab({ timeSlots, onBulkGenerate, onClearAll }) {
                 onChange={(e) => setBreakMinutes(e.target.value)}
               />
             </div>
+            <div className="form-group">
+              <label className="form-label">Break Interval (Periods)</label>
+              <select 
+                className="form-control"
+                value={breakInterval}
+                onChange={(e) => setBreakInterval(parseInt(e.target.value) || 1)}
+                style={{ background: 'rgba(15, 23, 42, 0.6)', color: 'var(--text-primary)', border: '1px solid var(--border-color)' }}
+              >
+                <option value="1" style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}>After every 1 period</option>
+                <option value="2" style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}>After every 2 periods</option>
+                <option value="3" style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}>After every 3 periods</option>
+                <option value="4" style={{ backgroundColor: '#1e293b', color: '#f8fafc' }}>After every 4 periods</option>
+              </select>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+          {/* Lunch Break Configuration */}
+          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1.25rem', marginTop: '1.25rem' }}>
+            <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: lunchEnabled ? '0.75rem' : '0' }}>
+              <input 
+                type="checkbox" 
+                id="lunchEnabled"
+                checked={lunchEnabled}
+                onChange={(e) => setLunchEnabled(e.target.checked)}
+                style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--primary)' }}
+              />
+              <label htmlFor="lunchEnabled" className="form-label" style={{ marginBottom: 0, cursor: 'pointer', userSelect: 'none' }}>
+                Enable Lunch Break
+              </label>
+            </div>
+
+            {lunchEnabled && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', animation: 'fadeIn 0.2s ease' }}>
+                <div className="form-group">
+                  <label className="form-label">Lunch Start Time</label>
+                  <input 
+                    type="time" 
+                    className="form-control" 
+                    value={lunchStartTime}
+                    onChange={(e) => setLunchStartTime(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Lunch Duration (Mins)</label>
+                  <input 
+                    type="number" 
+                    className="form-control" 
+                    min="15" 
+                    max="120"
+                    value={lunchDuration}
+                    onChange={(e) => setLunchDuration(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
             <button className="btn btn-primary" onClick={handleGenerate} style={{ flexGrow: 1 }}>
               <RefreshCw size={16} /> Generate Timings
             </button>

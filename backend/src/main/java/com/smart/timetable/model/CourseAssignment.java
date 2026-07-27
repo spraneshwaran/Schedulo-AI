@@ -1,36 +1,35 @@
 package com.smart.timetable.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.DBRef;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Entity
-@Table(name = "course_assignments")
+@Document(collection = "course_assignments")
 public class CourseAssignment {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "class_name", nullable = false)
     private String className; // e.g. "III CSE A"
 
-    @ManyToOne
-    @JoinColumn(name = "subject_id", nullable = false)
+    @DBRef
     private Subject subject;
 
-    @ManyToOne
-    @JoinColumn(name = "faculty_id", nullable = false)
+    @DBRef
     private Faculty faculty;
 
-    @ManyToOne
-    @JoinColumn(name = "room_id")
+    @DBRef
     private Room room; // preferred room/classroom for this assignment
+
+    private int periodsPerWeek;
 
     public CourseAssignment() {}
 
-    public CourseAssignment(String className, Subject subject, Faculty faculty, Room room) {
+    public CourseAssignment(String className, Subject subject, Faculty faculty, Room room, int periodsPerWeek) {
         this.className = className;
         this.subject = subject;
         this.faculty = faculty;
         this.room = room;
+        this.periodsPerWeek = periodsPerWeek;
     }
 
     public Long getId() { return id; }
@@ -43,4 +42,6 @@ public class CourseAssignment {
     public void setFaculty(Faculty faculty) { this.faculty = faculty; }
     public Room getRoom() { return room; }
     public void setRoom(Room room) { this.room = room; }
+    public int getPeriodsPerWeek() { return periodsPerWeek; }
+    public void setPeriodsPerWeek(int periodsPerWeek) { this.periodsPerWeek = periodsPerWeek; }
 }
